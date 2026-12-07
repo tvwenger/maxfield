@@ -26,6 +26,9 @@ August 2020 - A complete re-write of original Ingress Maxfield.
 """
 
 import os
+import shutil
+import subprocess
+import tempfile
 import hashlib
 import hmac
 import base64
@@ -38,13 +41,50 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib import image
 from matplotlib.patches import Polygon
-import imageio
-from pygifsicle import optimize
+from PIL import Image
 
 # AP gained for various actions
 _AP_PER_PORTAL = 1750 # assuming capture and full resonator deployment
 _AP_PER_LINK = 313
 _AP_PER_FIELD = 1250
+
+def _write_gif(frames, fname, delay_ms=500):
+    """
+    Build an animated, looping GIF from PNG frames.
+
+    Each frame is converted to a single-frame GIF on its own and
+    gifsicle merges them, so memory use stays at about one frame
+    instead of holding every full-size frame at once (which needs
+    several GB for plans with a hundred or more steps).
+
+    Inputs:
+      frames :: list of strings
+        The PNG frame filenames, in order
+      fname :: string
+        The output GIF filename
+      delay_ms :: integer
+        The delay between frames (milliseconds)
+
+    Returns: Nothing
+    """
+    gifsicle = shutil.which('gifsicle')
+    if gifsicle is None:
+        raise RuntimeError('gifsicle is required to build the GIF')
+    tmpdir = tempfile.mkdtemp(prefix='gif_', dir=os.path.dirname(fname) or '.')
+    try:
+        gif_frames = []
+        for i, frame in enumerate(frames):
+            gif_frame = os.path.join(tmpdir, 'frame_{0:05d}.gif'.format(i))
+            with Image.open(frame) as img:
+                img.convert('RGB').quantize(colors=256).save(gif_frame)
+            gif_frames.append(gif_frame)
+        subprocess.run(
+            [gifsicle, '--no-warnings', '--optimize=2',
+             '--loopcount=forever',
+             '--delay', str(int(round(delay_ms / 10.)))]
+            + gif_frames + ['--output', fname], check=True)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
 class Results:
     """
@@ -732,11 +772,7 @@ class Results:
         # Generate GIF
         #
         fname = os.path.join(self.outdir, 'plan_movie.gif')
-        with imageio.get_writer(fname, mode='I', duration=0.5) as writer:
-            for frame in frames:
-                image = imageio.imread(frame)
-                writer.append_data(image)
-        optimize(fname)
+        _write_gif(frames, fname, delay_ms=500)
         if self.verbose:
             print("GIF saved to {0}".format(fname))
             print()

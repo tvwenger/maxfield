@@ -41,8 +41,8 @@ of this tool: http://www.ingress-maxfield.com
 ### Installation
 
 Maxfield is written in Python 3 and is easy to install assuming
-you have a Python environment on your computer. The `pygifsicle`
-package depends on `gifsicle`, so you will need to install `gifsicle`.
+you have a Python environment on your computer. The plan animation
+is built with `gifsicle`, so you will need to install `gifsicle`.
 Instructions can be [found here](https://www.lcdf.org/gifsicle/).
 
 Once that's done, installing Maxfield (tested on Linux) is as easy as:
@@ -60,7 +60,7 @@ this repository as a `.zip` and extracted the contents to
 	cd C:\Users\username\Documents\maxfield
 	"C:\Program Files\Python38\python.exe" -m venv env
 	env\Scripts\activate
-	pip install numpy networkx scipy ortools matplotlib imageio pygifsicle
+	pip install numpy networkx scipy ortools matplotlib pillow
 	python setup.py install
 	
 Then, Maxfield can be launched on Windows from any folder via
